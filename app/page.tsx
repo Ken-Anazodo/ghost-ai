@@ -1,9 +1,21 @@
-import { Button } from "@/components/ui/button";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
+
+async function RootRedirect() {
+  const { isAuthenticated, redirectToSignIn } = await auth();
+
+  if (!isAuthenticated) {
+    return redirectToSignIn();
+  }
+
+  redirect("/editor");
+}
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      ghost AI <Button className="ml-2.5">Start</Button>
-    </div>
+    <Suspense>
+      <RootRedirect />
+    </Suspense>
   );
 }
