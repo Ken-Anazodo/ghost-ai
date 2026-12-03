@@ -33,7 +33,7 @@
 
 - Every project has a single owner (Clerk user ID).
 - Projects can include additional collaborators.
-- Only authenticated users can access protected routes.
+- Only authenticated users can access protected routes. `proxy.ts` protects every route by default; only the Clerk sign-in and sign-up paths are public.
 - Only the owner or a collaborator can mutate project resources.
 - Liveblocks room tokens are issued only after verifying project membership.
 
