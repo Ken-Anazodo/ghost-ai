@@ -1,0 +1,3 @@
+reviews:              # 1
+  path_filters:       # 2
+    - "!.agents/**"   # 3
