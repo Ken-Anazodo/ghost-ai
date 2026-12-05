@@ -16,7 +16,7 @@ export function slugify(name: string): string {
 function hashString(value: string): string {
   let hash = 0;
   for (const char of value) {
-    hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
+    hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
   }
   return hash.toString(36);
 }
