@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import {
   Dialog,
@@ -17,6 +17,8 @@ interface EditorDialogProps {
   /** Action buttons rendered in the footer, right-aligned. */
   footer?: ReactNode;
   children?: ReactNode;
+  /** Element to focus when the dialog opens. */
+  initialFocus?: ComponentProps<typeof DialogContent>["initialFocus"];
 }
 
 /**
@@ -30,10 +32,14 @@ export function EditorDialog({
   description,
   footer,
   children,
+  initialFocus,
 }: EditorDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 rounded-3xl border border-surface-border bg-elevated/95 p-6 text-copy-primary ring-0 shadow-2xl backdrop-blur-md sm:max-w-md">
+      <DialogContent
+        initialFocus={initialFocus}
+        className="gap-5 rounded-3xl border border-surface-border bg-elevated/95 p-6 text-copy-primary ring-0 shadow-2xl backdrop-blur-md sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle className="text-base text-copy-primary">
             {title}
