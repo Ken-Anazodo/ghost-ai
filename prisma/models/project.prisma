@@ -1,0 +1,36 @@
+// use prisma-8
+
+enum ProjectStatus {
+  @@type("pg/text@1")
+  DRAFT    = "DRAFT"
+  ARCHIVED = "ARCHIVED"
+}
+
+model Project {
+  id             Uuid                  @id @onCreate(uuid(7))
+  /// Clerk user ID of the owner.
+  ownerId        String
+  name           String
+  description    String?
+  status         ProjectStatus
+  /// Blob URL of the canvas snapshot.
+  canvasJsonPath String?
+  createdAt      DateTime              @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+  collaborators  ProjectCollaborator[]
+
+  @@index([ownerId])
+  @@index([createdAt])
+}
+
+model ProjectCollaborator {
+  id        Uuid     @id @onCreate(uuid(7))
+  projectId Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade, index: false)
+  email     String
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  @@unique([projectId, email])
+  @@index([email])
+  @@index([projectId, createdAt])
+}
