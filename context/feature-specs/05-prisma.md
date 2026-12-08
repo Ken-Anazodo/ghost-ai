@@ -32,16 +32,16 @@ Do not add extra fields unless required by Prisma.
 
 Create `lib/prisma.ts` as a cached singleton.
 
-Branch by `DATABASE_URL`:
+Connect directly, based on `DATABASE_URL`:
 
-- if it starts with `prisma+postgres://`, use Accelerate
-- otherwise use direct `@prisma/adapter-pg`
+- `postgres://` and `postgresql://` URLs use `@prisma/orm-postgres/runtime` (not `@prisma/adapter-pg`)
+- `prisma+postgres://` URLs are rejected with an error; Accelerate is not supported
 
 Cache the client on `global` in development for hot reloads.
 
 ## Migration
 
-Run the migration and generate the client.
+Run `npm run contract:emit` to emit the contract. See `prisma-8.md` for the commands that plan and apply the migration.
 
 ## Dependencies
 

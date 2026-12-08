@@ -45,7 +45,7 @@ Update this file whenever the current phase, active feature, or implementation s
 - Under `cacheComponents: true`, anything reading auth (`auth()`, `<SignIn />`, `<SignUp />`) renders inside `<Suspense>`.
 - Background tokens use Tailwind's `--background-color-*` namespace (`bg-base`, `bg-surface`, `bg-elevated`, `bg-subtle`) so `bg-base` doesn't collide with the `text-base` font-size utility.
 - `EditorShell` owns the project dialogs (`useProjectDialogs`) and exposes them to editor pages through `ProjectDialogsContext`, so the editor home and sidebar open the same dialogs.
-- Prisma 8 (release candidate), chosen by the user on 2026-12-07 over the Prisma 7 wording in spec 05. No Accelerate: `lib/prisma.ts` rejects `prisma+postgres://` URLs and connects directly (Prisma 8's built-in `pg` driver, not `@prisma/adapter-pg`). The client is cached on `global` outside production.
+- Prisma 8 (release candidate), chosen by the user on 2026-12-07 over Prisma 7; spec 05 was updated to match on 2026-12-08. No Accelerate: `lib/prisma.ts` rejects `prisma+postgres://` URLs and connects directly (Prisma 8's built-in `pg` driver, not `@prisma/adapter-pg`). The client is cached on `global` outside production.
 - Schema changes: edit `prisma/models/*.prisma`, `npm run contract:emit`, `npx prisma migration plan --name <slug>`, `npx prisma db migrate`. The CLI loads `.env.local` then `.env`. Emitted artefacts and `migrations/` are committed.
 - The `ProjectCollaborator.project` relation uses `index: false`: the composite unique and `(projectId, createdAt)` indexes already cover `projectId`.
 
