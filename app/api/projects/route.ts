@@ -48,6 +48,14 @@ export async function POST(request: Request) {
       }
       return Response.json({ project: existing });
     }
+    // Without this, a retried create would undo a later deletion.
+    const deleted = await prisma.orm.public.DeletedProject.first({ id });
+    if (deleted) {
+      return errorResponse(
+        "This project was deleted. Close this dialog and create a new one.",
+        410,
+      );
+    }
   }
 
   const project = await prisma.orm.public.Project.create({

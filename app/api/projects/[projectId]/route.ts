@@ -61,10 +61,14 @@ export async function DELETE(
     );
   }
 
-  await prisma.orm.public.Project.where({
-    id: projectId,
-    ownerId: userId,
-  }).delete();
+  // The ID is retired in the same transaction, so a create can't reuse it.
+  await prisma.transaction(async (tx) => {
+    const deleted = await tx.orm.public.Project.where({
+      id: projectId,
+      ownerId: userId,
+    }).delete();
+    if (deleted) await tx.orm.public.DeletedProject.create({ id: projectId });
+  });
 
   return new Response(null, { status: 204 });
 }

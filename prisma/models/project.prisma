@@ -34,3 +34,9 @@ model ProjectCollaborator {
   @@index([email])
   @@index([projectId, createdAt])
 }
+
+/// IDs of deleted projects, kept so a replayed create cannot bring one back.
+model DeletedProject {
+  id        Uuid     @id
+  deletedAt DateTime @default(now()) @onCreate(now())
+}
