@@ -2,13 +2,13 @@
 
 import { createContext, useContext } from "react";
 
-import type { ProjectDialogsController } from "@/hooks/use-project-dialogs";
+import type { ProjectActionsController } from "@/hooks/use-project-actions";
 
 /** Lets editor pages open the dialogs owned by `EditorShell`. */
 export const ProjectDialogsContext =
-  createContext<ProjectDialogsController | null>(null);
+  createContext<ProjectActionsController | null>(null);
 
-export function useProjectDialogsContext(): ProjectDialogsController {
+export function useProjectDialogsContext(): ProjectActionsController {
   const controller = useContext(ProjectDialogsContext);
 
   if (!controller) {
