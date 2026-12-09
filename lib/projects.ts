@@ -12,9 +12,9 @@ export interface UserProjects {
 /** Lists projects the user owns and projects shared with their email. */
 export async function getUserProjects(userId: string): Promise<UserProjects> {
   const user = await currentUser();
-  const emails = (user?.emailAddresses ?? []).map((address) =>
-    address.emailAddress.toLowerCase(),
-  );
+  const emails = (user?.emailAddresses ?? [])
+    .filter((address) => address.verification?.status === "verified")
+    .map((address) => address.emailAddress.toLowerCase());
 
   const owned = await prisma.orm.public.Project.where({ ownerId: userId })
     .orderBy((p) => p.createdAt.desc())
