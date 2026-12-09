@@ -1,5 +1,6 @@
 import { errorResponse, getUserId } from "@/lib/api-response";
 import { prisma } from "@/lib/prisma";
+import { withProjectLifecycleLock } from "@/lib/project-lifecycle";
 import {
   checkProjectOwner,
   isUuid,
@@ -53,22 +54,17 @@ export async function DELETE(
   const { projectId } = await params;
   if (!isUuid(projectId)) return errorResponse("Project not found", 404);
 
-  const access = await checkProjectOwner(projectId, userId);
-  if (!access.ok) {
-    return errorResponse(
-      access.status === 403 ? "Forbidden" : "Project not found",
-      access.status,
-    );
-  }
+  return withProjectLifecycleLock(projectId, async ({ orm: { public: models } }) => {
+    const project = await models.Project.select("ownerId").first({ id: projectId });
+    if (!project) return errorResponse("Project not found", 404);
+    if (project.ownerId !== userId) return errorResponse("Forbidden", 403);
 
-  // The ID is retired in the same transaction, so a create can't reuse it.
-  await prisma.transaction(async (tx) => {
-    const deleted = await tx.orm.public.Project.where({
+    const deleted = await models.Project.where({
       id: projectId,
       ownerId: userId,
     }).delete();
-    if (deleted) await tx.orm.public.DeletedProject.create({ id: projectId });
-  });
+    if (deleted) await models.DeletedProject.create({ id: projectId });
 
-  return new Response(null, { status: 204 });
+    return new Response(null, { status: 204 });
+  });
 }

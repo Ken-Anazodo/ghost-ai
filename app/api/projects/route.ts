@@ -1,5 +1,6 @@
 import { errorResponse, getUserId } from "@/lib/api-response";
 import { prisma } from "@/lib/prisma";
+import { withProjectLifecycleLock } from "@/lib/project-lifecycle";
 import {
   isUuid,
   parseProjectName,
@@ -33,14 +34,20 @@ export async function POST(request: Request) {
   const name = parseProjectName(rawName, { required: false });
   if (name === null) return errorResponse("Invalid project name", 400);
 
+  const data = { ownerId: userId, name, status: "DRAFT" as const };
+  if (rawId === undefined) {
+    const project = await prisma.orm.public.Project.create(data);
+    return Response.json({ project }, { status: 201 });
+  }
+
   // A client may choose the id so it can show the room ID before creating.
-  let id: string | undefined;
-  if (rawId !== undefined) {
-    if (typeof rawId !== "string" || !isUuid(rawId)) {
-      return errorResponse("Invalid project id", 400);
-    }
-    id = rawId.toLowerCase();
-    const existing = await prisma.orm.public.Project.first({ id });
+  if (typeof rawId !== "string" || !isUuid(rawId)) {
+    return errorResponse("Invalid project id", 400);
+  }
+  const id = rawId.toLowerCase();
+
+  return withProjectLifecycleLock(id, async ({ orm: { public: models } }) => {
+    const existing = await models.Project.first({ id });
     if (existing) {
       // A retry by the owner (e.g. after a lost response) completes normally.
       if (existing.ownerId !== userId) {
@@ -48,22 +55,16 @@ export async function POST(request: Request) {
       }
       return Response.json({ project: existing });
     }
-    // Without this, a retried create would undo a later deletion.
-    const deleted = await prisma.orm.public.DeletedProject.first({ id });
+
+    const deleted = await models.DeletedProject.first({ id });
     if (deleted) {
       return errorResponse(
         "This project was deleted. Close this dialog and create a new one.",
         410,
       );
     }
-  }
 
-  const project = await prisma.orm.public.Project.create({
-    ...(id && { id }),
-    ownerId: userId,
-    name,
-    status: "DRAFT",
+    const project = await models.Project.create({ ...data, id });
+    return Response.json({ project }, { status: 201 });
   });
-
-  return Response.json({ project }, { status: 201 });
 }

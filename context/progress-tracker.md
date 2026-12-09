@@ -58,6 +58,14 @@ Update this file whenever the current phase, active feature, or implementation s
 
 - Project ID = Liveblocks room ID = workspace URL segment. The create dialog generates it (`crypto.randomUUID()`) and `POST /api/projects` accepts it as an optional `id` (`400` if not a UUID, `409` if another user owns it; an owner retrying their own id gets `200` with the existing project, unchanged); without one the schema's UUIDv7 applies. A deleted project's ID is retired in `DeletedProject` (written in the delete transaction) and `POST` answers `410` for it. This replaces spec 07's "slugify the name to create the room ID" (2026-12-09).
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8406b259ea44a4da1d279d85741ab634cd23d0bbdda7a9ef7b649fded79efa19 -->
+
+- Project creation with a supplied UUID and deletion use the same PostgreSQL transaction lock. The live project and retirement checks run under that lock.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 ## Session Notes
 
 - Token utilities available: `bg-base|surface|elevated|subtle`, `text-copy-primary|secondary|muted|faint`, `border-surface-border`, `border-surface-border-subtle`, `text-brand`, `bg-accent-dim`, `bg-ai`, `text-ai-text`, `*-state-error|success|warning`, plus the standard shadcn tokens (`bg-primary` = cyan brand, `bg-card` = surface, `bg-popover` = elevated, etc.).
