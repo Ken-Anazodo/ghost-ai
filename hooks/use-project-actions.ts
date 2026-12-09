@@ -1,17 +1,12 @@
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { slugify } from "@/lib/slug";
 import type { Project } from "@/types/project";
 
 type DialogState =
   | { type: "create" }
   | { type: "rename"; project: Project }
   | { type: "delete"; project: Project };
-
-function generateSuffix(): string {
-  return Math.random().toString(36).slice(2, 8).padEnd(6, "0");
-}
 
 async function request(
   url: string,
@@ -36,14 +31,15 @@ export function useProjectActions() {
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState("");
-  const [suffix, setSuffix] = useState("");
+  // Becomes the new project's id, which is also its room ID.
+  const [roomId, setRoomId] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function open(next: DialogState, initialName: string) {
     setDialog(next);
     setName(initialName);
-    setSuffix(generateSuffix());
+    setRoomId(next.type === "create" ? crypto.randomUUID() : "");
     setError(null);
     setIsOpen(true);
   }
@@ -64,7 +60,7 @@ export function useProjectActions() {
         const response = await request("/api/projects", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: name.trim() }),
+          body: JSON.stringify({ id: roomId, name: name.trim() }),
         });
         const { project } = (await response.json()) as {
           project: { id: string };
@@ -97,14 +93,11 @@ export function useProjectActions() {
     }
   }
 
-  const slug = slugify(name);
-
   return {
     dialog,
     isOpen,
     name,
-    slug,
-    roomId: slug ? `${slug}-${suffix}` : "",
+    roomId,
     isLoading,
     error,
     setName,

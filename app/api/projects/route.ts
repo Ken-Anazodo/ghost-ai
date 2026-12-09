@@ -1,6 +1,10 @@
 import { errorResponse, getUserId } from "@/lib/api-response";
 import { prisma } from "@/lib/prisma";
-import { parseProjectName, readJsonBody } from "@/lib/project-access";
+import {
+  isUuid,
+  parseProjectName,
+  readJsonBody,
+} from "@/lib/project-access";
 
 export async function GET() {
   const userId = await getUserId();
@@ -22,11 +26,26 @@ export async function POST(request: Request) {
     return errorResponse("Invalid request body", 400);
   }
 
-  const rawName = (body as { name?: unknown } | undefined)?.name;
+  const { id: rawId, name: rawName } = (body ?? {}) as {
+    id?: unknown;
+    name?: unknown;
+  };
   const name = parseProjectName(rawName, { required: false });
   if (name === null) return errorResponse("Invalid project name", 400);
 
+  // A client may choose the id so it can show the room ID before creating.
+  let id: string | undefined;
+  if (rawId !== undefined) {
+    if (typeof rawId !== "string" || !isUuid(rawId)) {
+      return errorResponse("Invalid project id", 400);
+    }
+    id = rawId.toLowerCase();
+    const existing = await prisma.orm.public.Project.select("id").first({ id });
+    if (existing) return errorResponse("Project already exists", 409);
+  }
+
   const project = await prisma.orm.public.Project.create({
+    ...(id && { id }),
     ownerId: userId,
     name,
     status: "DRAFT",

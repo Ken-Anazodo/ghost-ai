@@ -44,10 +44,12 @@ export function parseProjectName(
   return name;
 }
 
+/** Returns undefined when there is no body, and null when it isn't valid JSON. */
 export async function readJsonBody(request: Request): Promise<unknown> {
   try {
-    return await request.json();
+    const text = await request.text();
+    return text === "" ? undefined : JSON.parse(text);
   } catch {
-    return undefined;
+    return null;
   }
 }
