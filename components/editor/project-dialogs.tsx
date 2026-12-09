@@ -3,18 +3,27 @@ import { useRef, type FormEvent } from "react";
 import { EditorDialog } from "@/components/editor/editor-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { ProjectDialogsController } from "@/hooks/use-project-dialogs";
+import type { ProjectActionsController } from "@/hooks/use-project-actions";
 
 const CREATE_FORM_ID = "create-project-form";
 const RENAME_FORM_ID = "rename-project-form";
 
 interface ProjectDialogsProps {
-  controller: ProjectDialogsController;
+  controller: ProjectActionsController;
 }
 
 export function ProjectDialogs({ controller }: ProjectDialogsProps) {
-  const { dialog, isOpen, name, slug, isLoading, setName, close, submit } =
-    controller;
+  const {
+    dialog,
+    isOpen,
+    name,
+    roomId,
+    isLoading,
+    error,
+    setName,
+    close,
+    submit,
+  } = controller;
   const createInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
@@ -29,6 +38,12 @@ export function ProjectDialogs({ controller }: ProjectDialogsProps) {
     event.preventDefault();
     void submit();
   }
+
+  const errorMessage = error ? (
+    <p role="alert" className="text-xs text-state-error">
+      {error}
+    </p>
+  ) : null;
 
   const cancelButton = (
     <Button variant="outline" onClick={close} disabled={isLoading}>
@@ -72,9 +87,12 @@ export function ProjectDialogs({ controller }: ProjectDialogsProps) {
             className="rounded-xl"
           />
           <p className="text-xs break-all text-copy-muted">
-            Slug:{" "}
-            <span className="font-mono text-copy-secondary">{slug || "—"}</span>
+            Room ID:{" "}
+            <span className="font-mono text-copy-secondary">
+              {roomId || "—"}
+            </span>
           </p>
+          {errorMessage}
         </form>
       </EditorDialog>
 
@@ -97,7 +115,11 @@ export function ProjectDialogs({ controller }: ProjectDialogsProps) {
           </>
         }
       >
-        <form id={RENAME_FORM_ID} onSubmit={handleSubmit}>
+        <form
+          id={RENAME_FORM_ID}
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-2"
+        >
           <Input
             ref={renameInputRef}
             value={name}
@@ -106,6 +128,7 @@ export function ProjectDialogs({ controller }: ProjectDialogsProps) {
             autoComplete="off"
             className="rounded-xl"
           />
+          {errorMessage}
         </form>
       </EditorDialog>
 
@@ -126,7 +149,9 @@ export function ProjectDialogs({ controller }: ProjectDialogsProps) {
             </Button>
           </>
         }
-      />
+      >
+        {errorMessage}
+      </EditorDialog>
     </>
   );
 }

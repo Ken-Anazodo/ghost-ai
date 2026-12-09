@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'aecb07ba924b8e448b5173e307746f14afb42dfd5071e870354c3f2335feddbf'>;
+  StorageHashBase<'5f0df428c702b7e95ee1dc54674f5e7bfc8e917d9068f536ba165cc9b7287f49'>;
 export type ExecutionHash =
-  ExecutionHashBase<'554c68f989ec0fda04ff8acfd0aef099f964b4ce0c3c270a018114d707d0182e'>;
+  ExecutionHashBase<'4c7d97510e34e7f239d333538b59664ab2e5558d7a182d08f7ffec066354d1e0'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -324,6 +324,11 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_DeletedProject = {
+    deletedAt: FieldOutputTypes['public']['DeletedProject']['deletedAt'];
+    id: FieldOutputTypes['public']['DeletedProject']['id'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Project = {
     canvasJsonPath: FieldOutputTypes['public']['Project']['canvasJsonPath'];
     createdAt: FieldOutputTypes['public']['Project']['createdAt'];
@@ -348,6 +353,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    DeletedProject: Models.public_DeletedProject;
     Project: Models.public_Project;
     ProjectCollaborator: Models.public_ProjectCollaborator;
   };
@@ -371,6 +377,28 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly DeletedProject: {
+              columns: {
+                readonly deletedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly Project: {
               columns: {
                 readonly canvasJsonPath: {
@@ -520,6 +548,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly DeletedProject: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DeletedProject';
+    };
     readonly Project: { readonly namespace: 'public' & NamespaceId; readonly model: 'Project' };
     readonly ProjectCollaborator: {
       readonly namespace: 'public' & NamespaceId;
@@ -530,6 +562,31 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly DeletedProject: {
+            readonly fields: {
+              readonly deletedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'DeletedProject';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly deletedAt: { readonly column: 'deletedAt' };
+                readonly id: { readonly column: 'id' };
+              };
+            };
+          };
           readonly Project: {
             readonly fields: {
               readonly canvasJsonPath: {
@@ -695,6 +752,18 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'DeletedProject';
+            readonly field: 'deletedAt';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: {
             readonly id: 'timestampNow';

@@ -6,17 +6,23 @@ import { EditorNavbar } from "@/components/editor/editor-navbar";
 import { ProjectDialogs } from "@/components/editor/project-dialogs";
 import { ProjectDialogsContext } from "@/components/editor/project-dialogs-context";
 import { ProjectSidebar } from "@/components/editor/project-sidebar";
-import { useProjectDialogs } from "@/hooks/use-project-dialogs";
-import { MOCK_PROJECTS } from "@/lib/mock-projects";
+import { useProjectActions } from "@/hooks/use-project-actions";
+import type { Project } from "@/types/project";
 
 interface EditorShellProps {
+  ownedProjects: Project[];
+  sharedProjects: Project[];
   children: ReactNode;
 }
 
-export function EditorShell({ children }: EditorShellProps) {
+export function EditorShell({
+  ownedProjects,
+  sharedProjects,
+  children,
+}: EditorShellProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const projectDialogs = useProjectDialogs();
+  const projectDialogs = useProjectActions();
 
   return (
     <ProjectDialogsContext.Provider value={projectDialogs}>
@@ -35,7 +41,8 @@ export function EditorShell({ children }: EditorShellProps) {
         <ProjectSidebar
           isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
-          projects={MOCK_PROJECTS}
+          ownedProjects={ownedProjects}
+          sharedProjects={sharedProjects}
           onCreateProject={projectDialogs.openCreate}
           onRenameProject={projectDialogs.openRename}
           onDeleteProject={projectDialogs.openDelete}

@@ -1,0 +1,69 @@
+import { errorResponse, getUserId } from "@/lib/api-response";
+import { prisma } from "@/lib/prisma";
+import {
+  isUuid,
+  parseProjectName,
+  readJsonBody,
+} from "@/lib/project-access";
+
+export async function GET() {
+  const userId = await getUserId();
+  if (!userId) return errorResponse("Unauthorized", 401);
+
+  const projects = await prisma.orm.public.Project.where({ ownerId: userId })
+    .orderBy((p) => p.createdAt.desc())
+    .all();
+
+  return Response.json({ projects });
+}
+
+export async function POST(request: Request) {
+  const userId = await getUserId();
+  if (!userId) return errorResponse("Unauthorized", 401);
+
+  const body = await readJsonBody(request);
+  if (body !== undefined && (typeof body !== "object" || body === null)) {
+    return errorResponse("Invalid request body", 400);
+  }
+
+  const { id: rawId, name: rawName } = (body ?? {}) as {
+    id?: unknown;
+    name?: unknown;
+  };
+  const name = parseProjectName(rawName, { required: false });
+  if (name === null) return errorResponse("Invalid project name", 400);
+
+  // A client may choose the id so it can show the room ID before creating.
+  let id: string | undefined;
+  if (rawId !== undefined) {
+    if (typeof rawId !== "string" || !isUuid(rawId)) {
+      return errorResponse("Invalid project id", 400);
+    }
+    id = rawId.toLowerCase();
+    const existing = await prisma.orm.public.Project.first({ id });
+    if (existing) {
+      // A retry by the owner (e.g. after a lost response) completes normally.
+      if (existing.ownerId !== userId) {
+        return errorResponse("Project already exists", 409);
+      }
+      return Response.json({ project: existing });
+    }
+    // Without this, a retried create would undo a later deletion.
+    const deleted = await prisma.orm.public.DeletedProject.first({ id });
+    if (deleted) {
+      return errorResponse(
+        "This project was deleted. Close this dialog and create a new one.",
+        410,
+      );
+    }
+  }
+
+  const project = await prisma.orm.public.Project.create({
+    ...(id && { id }),
+    ownerId: userId,
+    name,
+    status: "DRAFT",
+  });
+
+  return Response.json({ project }, { status: 201 });
+}

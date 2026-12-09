@@ -1,0 +1,74 @@
+import { errorResponse, getUserId } from "@/lib/api-response";
+import { prisma } from "@/lib/prisma";
+import {
+  checkProjectOwner,
+  isUuid,
+  parseProjectName,
+  readJsonBody,
+} from "@/lib/project-access";
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ projectId: string }> },
+) {
+  const userId = await getUserId();
+  if (!userId) return errorResponse("Unauthorized", 401);
+
+  const { projectId } = await params;
+  if (!isUuid(projectId)) return errorResponse("Project not found", 404);
+
+  const body = await readJsonBody(request);
+  if (typeof body !== "object" || body === null) {
+    return errorResponse("Invalid request body", 400);
+  }
+  const name = parseProjectName((body as { name?: unknown }).name, {
+    required: true,
+  });
+  if (name === null) return errorResponse("Invalid project name", 400);
+
+  const access = await checkProjectOwner(projectId, userId);
+  if (!access.ok) {
+    return errorResponse(
+      access.status === 403 ? "Forbidden" : "Project not found",
+      access.status,
+    );
+  }
+
+  const project = await prisma.orm.public.Project.where({
+    id: projectId,
+    ownerId: userId,
+  }).update({ name });
+
+  if (!project) return errorResponse("Project not found", 404);
+  return Response.json({ project });
+}
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ projectId: string }> },
+) {
+  const userId = await getUserId();
+  if (!userId) return errorResponse("Unauthorized", 401);
+
+  const { projectId } = await params;
+  if (!isUuid(projectId)) return errorResponse("Project not found", 404);
+
+  const access = await checkProjectOwner(projectId, userId);
+  if (!access.ok) {
+    return errorResponse(
+      access.status === 403 ? "Forbidden" : "Project not found",
+      access.status,
+    );
+  }
+
+  // The ID is retired in the same transaction, so a create can't reuse it.
+  await prisma.transaction(async (tx) => {
+    const deleted = await tx.orm.public.Project.where({
+      id: projectId,
+      ownerId: userId,
+    }).delete();
+    if (deleted) await tx.orm.public.DeletedProject.create({ id: projectId });
+  });
+
+  return new Response(null, { status: 204 });
+}

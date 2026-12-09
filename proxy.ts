@@ -17,9 +17,15 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
-// Every route is protected unless it is one of the public auth paths.
+function isApiPath(pathname: string): boolean {
+  return pathname === "/api" || pathname.startsWith("/api/");
+}
+
+// Every page is protected unless it is one of the public auth paths. API route
+// handlers authenticate themselves so they can answer 401 instead of redirecting.
 export default clerkMiddleware(async (auth, request) => {
-  if (!isPublicPath(request.nextUrl.pathname)) {
+  const { pathname } = request.nextUrl;
+  if (!isPublicPath(pathname) && !isApiPath(pathname)) {
     await auth.protect();
   }
 });
