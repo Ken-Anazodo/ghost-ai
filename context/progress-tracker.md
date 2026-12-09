@@ -56,7 +56,7 @@ Update this file whenever the current phase, active feature, or implementation s
 - `proxy.ts` no longer calls `auth.protect()` for `/api/*` (it redirected to sign-in instead of answering 401). API handlers must call `getUserId()` themselves and return 401; pages stay protected by default (2026-12-09).
 - Ownership failures: `checkProjectOwner` reads the project first (404 if missing, 403 if another owner's), then the write is also filtered by `ownerId`.
 
-- Project ID = Liveblocks room ID = workspace URL segment. The create dialog generates it (`crypto.randomUUID()`) and `POST /api/projects` accepts it as an optional `id` (`400` if not a UUID, `409` if taken); without one the schema's UUIDv7 applies. This replaces spec 07's "slugify the name to create the room ID" (2026-12-09).
+- Project ID = Liveblocks room ID = workspace URL segment. The create dialog generates it (`crypto.randomUUID()`) and `POST /api/projects` accepts it as an optional `id` (`400` if not a UUID, `409` if another user owns it; an owner retrying their own id gets `200` with the existing project, unchanged); without one the schema's UUIDv7 applies. This replaces spec 07's "slugify the name to create the room ID" (2026-12-09).
 
 ## Session Notes
 

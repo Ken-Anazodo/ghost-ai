@@ -40,8 +40,14 @@ export async function POST(request: Request) {
       return errorResponse("Invalid project id", 400);
     }
     id = rawId.toLowerCase();
-    const existing = await prisma.orm.public.Project.select("id").first({ id });
-    if (existing) return errorResponse("Project already exists", 409);
+    const existing = await prisma.orm.public.Project.first({ id });
+    if (existing) {
+      // A retry by the owner (e.g. after a lost response) completes normally.
+      if (existing.ownerId !== userId) {
+        return errorResponse("Project already exists", 409);
+      }
+      return Response.json({ project: existing });
+    }
   }
 
   const project = await prisma.orm.public.Project.create({
